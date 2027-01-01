@@ -51,6 +51,8 @@ jobs:
           $e = "$root\mfm-player\engine"
           $out = "$p\Release.win32"
           $log = "$env:GITHUB_WORKSPACE\build.log"
+          # new compilers already declare struct timespec, old pthread.h must not redeclare it
+          $env:CL = "/DHAVE_STRUCT_TIMESPEC"
 
           function Build($proj, $extra) {
             msbuild $proj /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 "/p:SolutionDir=$p\\" $extra "/flp:logfile=$log;append=true"
