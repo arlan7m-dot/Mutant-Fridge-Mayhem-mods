@@ -17,6 +17,15 @@ jobs:
           # old engine redefines snprintf, new compilers reject that
           $h = "D:\mfm pc proj\cocos2d-x-2.2.6\cocos2dx\platform\win32\CCStdC.h"
           (Get-Content $h) -notmatch '#define\s+snprintf' | Set-Content $h
+          # the git tag has no GL/glew.h: take it from the official GLEW release
+          $gl = "D:\mfm pc proj\cocos2d-x-2.2.6\cocos2dx\platform\third_party\win32\OGLES"
+          if (-not (Test-Path "$gl\GL\glew.h")) {
+            Invoke-WebRequest "https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0-win32.zip" -OutFile glew.zip
+            Expand-Archive glew.zip -DestinationPath glew -Force
+            New-Item -ItemType Directory -Force "$gl\GL" | Out-Null
+            Copy-Item "glew\glew-2.2.0\include\GL\*.h" "$gl\GL" -Force
+            Copy-Item "glew\glew-2.2.0\lib\Release\Win32\glew32.lib" $gl -Force
+          }
       - name: Build
         shell: pwsh
         run: |
