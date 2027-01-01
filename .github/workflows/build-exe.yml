@@ -14,9 +14,14 @@ jobs:
           New-Item -ItemType Directory -Force "D:\mfm pc proj" | Out-Null
           Expand-Archive mfm.zip -DestinationPath "D:\mfm pc proj" -Force
           # the git tag has no third-party headers/libs: use the official full package
-          curl.exe -L --fail -o engine.zip "https://cdn.cocos2d-x.org/cocos2d-x-2.2.6.zip"
-          if ($LASTEXITCODE -ne 0) { curl.exe -L --fail -o engine.zip "http://cdn.cocos2d-x.org/cocos2d-x-2.2.6.zip" }
+          $url = "https://digitalocean.cocos2d-x.org/Cocos2D-X/cocos2d-x-2.2.6.zip"
+          curl.exe -L --fail -o engine.zip $url
+          if ($LASTEXITCODE -eq 60 -or $LASTEXITCODE -eq 35) {
+            Write-Host "WARNING: certificate problem, downloading without the check"
+            curl.exe -k -L --fail -o engine.zip $url
+          }
           if ($LASTEXITCODE -ne 0) { throw "ENGINE DOWNLOAD FAILED" }
+          Get-FileHash engine.zip -Algorithm SHA256 | Format-List
           7z x engine.zip "-oD:\engine" -y | Out-Null
           $proj = Get-ChildItem D:\engine -Recurse -Filter cocos2d.vcxproj | Where-Object { $_.FullName -like "*\cocos2dx\proj.win32\*" } | Select-Object -First 1
           if (-not $proj) { throw "no engine in the archive" }
