@@ -45,6 +45,9 @@ jobs:
           # new compilers need a space between a string and a macro name: "."XSTR -> "." XSTR
           $c = "D:\mfm pc proj\cocos2d-x-2.2.6\external\chipmunk\src\chipmunk.c"
           (Get-Content $c) -creplace '"XSTR', '" XSTR' | Set-Content $c
+          # stock audio engine loads music at once, so the developer's "is it ready?" check is not needed
+          $f = "D:\mfm pc proj\mfm-player\Classes\LoadingScene.cpp"
+          (Get-Content $f -Encoding UTF8) -replace '&& CocosDenshion::SimpleAudioEngine::sharedEngine\(\)->isBackgroundMusicPreloadReady\(mPreloadMusicFile\.c_str\(\)\)', '' | Set-Content $f -Encoding UTF8
       - name: Build
         shell: pwsh
         run: |
