@@ -61,7 +61,14 @@ jobs:
 
           # 1. no stock libcocos2d.dll: the game runs on the developer's DLL
           New-Item -ItemType Directory -Force $out | Out-Null
-          Copy-Item "$cc\cocos2dx\platform\third_party\win32\OGLES\glew32.lib" $out -Force
+          $glew = Get-ChildItem "$cc\cocos2dx\platform\third_party\win32" -Recurse -Filter glew32.lib | Select-Object -First 1
+          if (-not $glew) {
+            Invoke-WebRequest "https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0-win32.zip" -OutFile glew2.zip
+            Expand-Archive glew2.zip -DestinationPath glew2 -Force
+            $glew = Get-Item "glew2\glew-2.2.0\lib\Release\Win32\glew32.lib"
+          }
+          Write-Host "using $($glew.FullName)"
+          Copy-Item $glew.FullName $out -Force
 
           # 2. switch to the custom headers and the import lib of the custom DLL
           Copy-Item "$e\CCEGLView.h" "$cc\cocos2dx\platform\win32\" -Force
