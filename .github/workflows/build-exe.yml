@@ -86,9 +86,9 @@ jobs:
           # 3. everything else, compiled against those headers
           $np = "/p:BuildProjectReferences=false"
           Build "$cc\CocosDenshion\proj.win32\CocosDenshion.vcxproj" $np
-          Build "$cc\extensions\proj.win32\libExtensions.vcxproj" $np
           Build "$cc\external\Box2D\proj.win32\Box2D.vcxproj" $np
           Build "$cc\external\chipmunk\proj.win32\chipmunk.vcxproj" $np
+          Build "$cc\extensions\proj.win32\libExtensions.vcxproj" $np
 
           $env:LINK = (Get-ChildItem "$out\*.lib" | Where-Object { $third -notcontains $_.Name } | ForEach-Object { '"' + $_.FullName + '"' }) -join ' '
           Build "$p\mfm-player.vcxproj"
