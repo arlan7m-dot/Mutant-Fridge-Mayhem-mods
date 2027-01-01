@@ -13,7 +13,18 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force "D:\mfm pc proj" | Out-Null
           Expand-Archive mfm.zip -DestinationPath "D:\mfm pc proj" -Force
-          git clone --depth 1 --branch cocos2d-x-2.2.6 https://github.com/cocos2d/cocos2d-x.git "D:\mfm pc proj\cocos2d-x-2.2.6"
+          # the git tag has no third-party headers/libs: use the official full package
+          curl.exe -L --fail -o engine.zip "https://cdn.cocos2d-x.org/cocos2d-x-2.2.6.zip"
+          if ($LASTEXITCODE -ne 0) { curl.exe -L --fail -o engine.zip "http://cdn.cocos2d-x.org/cocos2d-x-2.2.6.zip" }
+          if ($LASTEXITCODE -ne 0) { throw "ENGINE DOWNLOAD FAILED" }
+          7z x engine.zip "-oD:\engine" -y | Out-Null
+          $proj = Get-ChildItem D:\engine -Recurse -Filter cocos2d.vcxproj | Where-Object { $_.FullName -like "*\cocos2dx\proj.win32\*" } | Select-Object -First 1
+          if (-not $proj) { throw "no engine in the archive" }
+          Move-Item $proj.Directory.Parent.Parent.FullName "D:\mfm pc proj\cocos2d-x-2.2.6"
+          $tp = "D:\mfm pc proj\cocos2d-x-2.2.6\cocos2dx\platform\third_party\win32"
+          foreach ($f in "zlib\zlib.h","libpng\png.h","libwebp\decode.h","pthread\pthread.h") {
+            if (-not (Test-Path "$tp\$f")) { throw "missing in engine package: $f" }
+          }
           # old engine redefines snprintf, new compilers reject that
           $h = "D:\mfm pc proj\cocos2d-x-2.2.6\cocos2dx\platform\win32\CCStdC.h"
           (Get-Content $h) -notmatch '#define\s+snprintf' | Set-Content $h
