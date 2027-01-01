@@ -1,0 +1,35 @@
+name: build-exe
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Prepare folders
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "D:\mfm pc proj" | Out-Null
+          Expand-Archive mfm.zip -DestinationPath "D:\mfm pc proj" -Force
+          git clone --depth 1 --branch cocos2d-x-2.2.6 https://github.com/cocos2d/cocos2d-x.git "D:\mfm pc proj\cocos2d-x-2.2.6"
+          # old engine redefines snprintf, new compilers reject that
+          $h = "D:\mfm pc proj\cocos2d-x-2.2.6\cocos2dx\platform\win32\CCStdC.h"
+          (Get-Content $h) -notmatch '#define\s+snprintf' | Set-Content $h
+      - name: Build
+        shell: pwsh
+        run: |
+          $p = "D:\mfm pc proj\mfm-player\proj.win32"
+          msbuild "$p\mfm-player.vcxproj" /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 "/p:SolutionDir=$p\\" "/flp:logfile=$env:GITHUB_WORKSPACE\build.log"
+      - name: Collect result
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $r = "D:\mfm pc proj\mfm-player\proj.win32\Release.win32"
+          if (Test-Path $r) { Copy-Item "$r\*.exe","$r\*.dll" out -ErrorAction SilentlyContinue }
+          if (Test-Path build.log) { Copy-Item build.log out }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MFMPC
+          path: out
