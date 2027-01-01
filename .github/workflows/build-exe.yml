@@ -42,6 +42,9 @@ jobs:
             Copy-Item "glew\glew-2.2.0\include\GL\*.h" "$gl\GL" -Force
             Copy-Item "glew\glew-2.2.0\lib\Release\Win32\glew32.lib" $gl -Force
           }
+          # new compilers need a space between a string and a macro name: "."XSTR -> "." XSTR
+          $c = "D:\mfm pc proj\cocos2d-x-2.2.6\external\chipmunk\src\chipmunk.c"
+          (Get-Content $c) -creplace '"XSTR', '" XSTR' | Set-Content $c
       - name: Build
         shell: pwsh
         run: |
