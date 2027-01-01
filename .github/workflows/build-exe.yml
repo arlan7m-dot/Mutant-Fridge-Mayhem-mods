@@ -59,8 +59,9 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "build failed: $proj" }
           }
 
-          # 1. stock engine first (also provides third-party libs)
-          Build "$cc\cocos2dx\proj.win32\cocos2d.vcxproj"
+          # 1. no stock libcocos2d.dll: the game runs on the developer's DLL
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item "$cc\cocos2dx\platform\third_party\win32\OGLES\glew32.lib" $out -Force
 
           # 2. switch to the custom headers and the import lib of the custom DLL
           Copy-Item "$e\CCEGLView.h" "$cc\cocos2dx\platform\win32\" -Force
