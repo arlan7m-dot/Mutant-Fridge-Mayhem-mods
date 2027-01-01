@@ -70,6 +70,13 @@ jobs:
           Write-Host "using $($glew.FullName)"
           Copy-Item $glew.FullName $out -Force
 
+          # prebuilt third-party libs the engine projects expect to find in the output folder
+          $third = @()
+          Get-ChildItem "$cc\cocos2dx\platform\third_party\win32","$cc\external" -Recurse -Filter *.lib -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -ne "glew32.lib" -and $_.Name -notlike "libcocos2d*" } |
+            ForEach-Object { Copy-Item $_.FullName $out -Force; $third += $_.Name }
+          Write-Host "third-party libs: $($third -join ', ')"
+
           # 2. switch to the custom headers and the import lib of the custom DLL
           Copy-Item "$e\CCEGLView.h" "$cc\cocos2dx\platform\win32\" -Force
           Copy-Item "$e\CCTouchDelegateProtocol.h","$e\CCTouchDispatcher.h" "$cc\cocos2dx\touch_dispatcher\" -Force
@@ -83,7 +90,7 @@ jobs:
           Build "$cc\external\Box2D\proj.win32\Box2D.vcxproj" $np
           Build "$cc\external\chipmunk\proj.win32\chipmunk.vcxproj" $np
 
-          $env:LINK = (Get-ChildItem "$out\*.lib" | ForEach-Object { '"' + $_.FullName + '"' }) -join ' '
+          $env:LINK = (Get-ChildItem "$out\*.lib" | Where-Object { $third -notcontains $_.Name } | ForEach-Object { '"' + $_.FullName + '"' }) -join ' '
           Build "$p\mfm-player.vcxproj"
       - name: Collect result
         if: always()
