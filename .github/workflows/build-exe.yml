@@ -5,7 +5,9 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - uses: microsoft/setup-msbuild@v2
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
       - name: Prepare folders
         shell: pwsh
         run: |
@@ -18,15 +20,43 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          $p = "D:\mfm pc proj\mfm-player\proj.win32"
-          msbuild "$p\mfm-player.vcxproj" /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 "/p:SolutionDir=$p\\" "/flp:logfile=$env:GITHUB_WORKSPACE\build.log"
+          $root = "D:\mfm pc proj"
+          $cc = "$root\cocos2d-x-2.2.6"
+          $p = "$root\mfm-player\proj.win32"
+          $e = "$root\mfm-player\engine"
+          $out = "$p\Release.win32"
+          $log = "$env:GITHUB_WORKSPACE\build.log"
+
+          function Build($proj, $extra) {
+            msbuild $proj /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 "/p:SolutionDir=$p\\" $extra "/flp:logfile=$log;append=true"
+            if ($LASTEXITCODE -ne 0) { throw "build failed: $proj" }
+          }
+
+          # 1. stock engine first (also provides third-party libs)
+          Build "$cc\cocos2dx\proj.win32\cocos2d.vcxproj"
+
+          # 2. switch to the custom headers and the import lib of the custom DLL
+          Copy-Item "$e\CCEGLView.h" "$cc\cocos2dx\platform\win32\" -Force
+          Copy-Item "$e\CCTouchDelegateProtocol.h","$e\CCTouchDispatcher.h" "$cc\cocos2dx\touch_dispatcher\" -Force
+          lib /nologo "/def:$e\libcocos2d.def" /machine:x86 "/out:$out\libcocos2d.lib"
+          if ($LASTEXITCODE -ne 0) { throw "lib failed" }
+
+          # 3. everything else, compiled against those headers
+          $np = "/p:BuildProjectReferences=false"
+          Build "$cc\CocosDenshion\proj.win32\CocosDenshion.vcxproj" $np
+          Build "$cc\extensions\proj.win32\libExtensions.vcxproj" $np
+          Build "$cc\external\Box2D\proj.win32\Box2D.vcxproj" $np
+          Build "$cc\external\chipmunk\proj.win32\chipmunk.vcxproj" $np
+
+          $env:LINK = (Get-ChildItem "$out\*.lib" | ForEach-Object { '"' + $_.FullName + '"' }) -join ' '
+          Build "$p\mfm-player.vcxproj"
       - name: Collect result
         if: always()
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          $r = "D:\mfm pc proj\mfm-player\proj.win32\Release.win32"
-          if (Test-Path $r) { Copy-Item "$r\*.exe","$r\*.dll" out -ErrorAction SilentlyContinue }
+          $exe = "D:\mfm pc proj\mfm-player\proj.win32\Release.win32\MFMPC.exe"
+          if (Test-Path $exe) { Copy-Item $exe out }
           if (Test-Path build.log) { Copy-Item build.log out }
       - uses: actions/upload-artifact@v4
         if: always()
